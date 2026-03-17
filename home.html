@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StakeUp — Commit. Focus. Win.</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D0E11;--surface:#14151A;--card:#1A1B22;--border:#252730;
+  --blue:#4A90E2;--blue-dim:#182A44;
+  --text:#ECEDF2;--sec:#7C8090;--dim:#3E414D;
+  --green:#3DD68C;--red:#F05252;--amber:#F5A623;--gold:#FFD055;
+  --radius:14px;--radius-sm:10px;
+}
+html,body{height:100%;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);overflow-x:hidden}
+button{font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;border:none;outline:none}
+button:active{transform:scale(0.97)}
+input,textarea{font-family:'DM Sans',sans-serif;outline:none}
+
+/* Layout */
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 16px;flex-shrink:0}
+.main{flex:1;overflow-y:auto;position:relative}
+.screen{display:none;padding:32px;max-width:900px;margin:0 auto;animation:fadeIn .25s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes timerPulse{0%,100%{box-shadow:0 0 0 0 #4A90E240}50%{box-shadow:0 0 0 12px #4A90E200}}
+
+/* Sidebar */
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:36px;padding:4px 8px}
+.logo-icon{width:36px;height:36px;background:var(--blue);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.logo-text{font-size:18px;font-weight:700;color:var(--text)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--sec);font-size:14px;font-weight:500;transition:all .15s;margin-bottom:4px;user-select:none}
+.nav-item:hover{background:var(--card);color:var(--text)}
+.nav-item.active{background:var(--blue-dim);color:var(--blue)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.nav-bottom{margin-top:auto}
+.user-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--blue-dim);border:1px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--blue);flex-shrink:0}
+.user-info{overflow:hidden}
+.user-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-tier{font-size:11px;color:var(--sec)}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card-blue{background:var(--blue-dim);border:1px solid #4A90E230}
+.section-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:14px}
+.page-title{font-size:24px;font-weight:700;color:var(--text);margin-bottom:4px}
+.page-sub{font-size:14px;color:var(--sec);margin-bottom:28px}
+
+/* Buttons */
+.btn-primary{background:var(--blue);color:#fff;border-radius:var(--radius-sm);padding:12px 24px;font-size:14px;font-weight:700;width:100%}
+.btn-primary:hover{background:#5a9fe8}
+.btn-primary:disabled{background:var(--dim);color:var(--sec);cursor:not-allowed;transform:none}
+.btn-outline{background:transparent;color:var(--sec);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 24px;font-size:14px;font-weight:600}
+.btn-outline:hover{background:var(--card);color:var(--text)}
+.btn-danger{background:#3A0A0A;color:var(--red);border:1px solid #F0525240;border-radius:var(--radius-sm);padding:12px 24px;font-size:14px;font-weight:600}
+.btn-success{background:#0A3A1A;color:var(--green);border:1px solid #3DD68C40;border-radius:var(--radius-sm);padding:12px 24px;font-size:14px;font-weight:700}
+.btn-success:disabled{background:var(--dim);color:var(--sec);border-color:transparent;cursor:not-allowed;transform:none}
+
+/* Inputs */
+.input{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 16px;font-size:15px;color:var(--text);width:100%;transition:border-color .15s}
+.input:focus{border-color:var(--blue)}
+.input::placeholder{color:var(--dim)}
+.label{font-size:13px;color:var(--sec);margin-bottom:8px;display:block}
+
+/* Chips */
+.chip-group{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 18px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--card);color:var(--sec);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--blue);color:var(--text)}
+.chip.active{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* Method cards */
+.method-group{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.method-card{padding:14px 8px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--card);cursor:pointer;text-align:center;transition:all .15s}
+.method-card:hover{border-color:var(--blue)}
+.method-card.active{background:var(--blue-dim);border-color:var(--blue)}
+.method-card .icon{font-size:22px;margin-bottom:5px}
+.method-card .name{font-size:13px;font-weight:600;color:var(--sec)}
+.method-card.active .name{color:var(--blue)}
+
+/* Summary */
+.summary-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:14px}
+.summary-row+.summary-row{border-top:1px solid var(--border)}
+.summary-key{color:var(--sec)}
+
+/* Status badge */
+.badge{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.badge-green{background:#3DD68C18;border:1px solid #3DD68C30;color:var(--green)}
+.badge-red{background:#F0525218;border:1px solid #F0525230;color:var(--red)}
+.badge-amber{background:#F5A62318;border:1px solid #F5A62330;color:var(--amber)}
+.badge-blue{background:var(--blue-dim);border:1px solid #4A90E230;color:var(--blue)}
+
+/* Task row */
+.task-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--card);margin-bottom:10px}
+.task-name{font-size:14px;font-weight:500;color:var(--text);margin-bottom:3px}
+.task-meta{font-size:12px;color:var(--sec)}
+
+/* Stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;text-align:center}
+.stat-val{font-size:22px;font-weight:700;color:var(--text)}
+.stat-lbl{font-size:11px;color:var(--sec);margin-top:3px}
+
+/* Timer */
+.timer-wrap{display:flex;justify-content:center;margin-bottom:28px}
+.timer-ring{position:relative;width:220px;height:220px}
+.timer-ring svg{transform:rotate(-90deg)}
+.timer-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.timer-digits{font-family:'DM Mono',monospace;font-size:48px;font-weight:500;color:var(--text);letter-spacing:-2px;line-height:1}
+.timer-label{font-size:12px;color:var(--sec);margin-top:4px}
+
+/* Session */
+.session-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;display:inline-block}
+.monitoring-badge{display:flex;align-items:center;gap:7px;background:#1A3A1A;border:1px solid #3DD68C30;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--green)}
+.stake-display{text-align:center;margin-bottom:24px}
+.stake-display .amount{font-size:36px;font-weight:700;color:var(--amber)}
+.stake-display .label{font-size:14px;color:var(--sec)}
+.cam-box{width:90px;height:90px;background:#080808;border-radius:12px;border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:32px;position:relative;transition:border-color .3s}
+.cam-box.warn{border-color:var(--red)}
+.cam-dot{position:absolute;bottom:5px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--green);transition:background .3s}
+.cam-dot.warn{background:var(--red)}
+.warn-box{background:#3A1A0A;border:1px solid #F5A62330;border-radius:12px;padding:14px 18px;text-align:center;margin-bottom:16px}
+.btn-row{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.btn-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action-hint{font-size:12px;color:var(--sec);text-align:center;margin-bottom:10px}
+
+/* Wallet */
+.tx-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--card);margin-bottom:8px}
+.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px}
+.tier-card{padding:16px 8px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--card);text-align:center}
+.tier-card.current{border-width:2px}
+
+/* Result screen */
+.result-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;text-align:center}
+.result-icon{font-size:72px;animation:pop .5s ease forwards;margin-bottom:24px}
+.result-title{font-size:28px;font-weight:700;margin-bottom:8px}
+.result-sub{font-size:15px;color:var(--sec);margin-bottom:32px;line-height:1.6}
+.result-cards{width:100%;max-width:400px;margin-bottom:32px}
+
+/* Modal overlay */
+.modal-bg{position:fixed;inset:0;background:#00000088;display:none;align-items:center;justify-content:center;z-index:1000}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px;width:90%;max-width:400px;animation:pop .25s ease}
+
+/* Progress bar */
+.prog-track{background:var(--border);border-radius:4px;height:6px;width:100%}
+.prog-fill{background:var(--blue);border-radius:4px;height:6px;transition:width .4s}
+
+/* Mobile Nav */
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:10px 16px;z-index:100;justify-content:space-around;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.m-nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--sec);font-size:11px;font-weight:600;cursor:pointer;flex:1;-webkit-tap-highlight-color:transparent}
+.m-nav-item svg{width:22px;height:22px}
+.m-nav-item.active{color:var(--blue)}
+
+/* Responsive Utilities */
+.resp-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.resp-profile{display:grid;grid-template-columns:280px 1fr;gap:24px}
+.resp-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+
+/* Responsive */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .mobile-nav{display:flex}
+  .main{padding-bottom:70px}
+  .screen{padding:20px}
+  .stats-grid{grid-template-columns:1fr;gap:12px}
+  .method-group{grid-template-columns:1fr;gap:12px}
+  .tier-grid{grid-template-columns:1fr;gap:12px}
+  .resp-grid, .resp-profile{grid-template-columns:1fr;gap:20px}
+  .resp-header{flex-direction:column;gap:16px}
+  .page-title{font-size:20px}
+  .timer-ring{width:180px;height:180px}
+  .timer-ring svg{width:100%;height:100%}
+  .timer-digits{font-size:40px}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <span class="logo-text">StakeUp</span>
+  </div>
+
+  <div class="nav-item active" onclick="goto('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </div>
+  <div class="nav-item" onclick="goto('create')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    New Task
+  </div>
+  <div class="nav-item" onclick="goto('wallet')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+    Wallet
+  </div>
+  <div class="nav-item" onclick="goto('profile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Profile
+  </div>
+
+  <div class="nav-bottom">
+    <div class="user-card">
+      <div class="avatar">S</div>
+      <div class="user-info">
+        <div class="user-name">Sairam</div>
+        <div class="user-tier">🥉 Bronze · 1,240 pts</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile Nav -->
+<nav class="mobile-nav">
+  <div class="m-nav-item active" onclick="goto('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Home</span>
+  </div>
+  <div class="m-nav-item" onclick="goto('create')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    <span>New Task</span>
+  </div>
+  <div class="m-nav-item" onclick="goto('wallet')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+    <span>Wallet</span>
+  </div>
+  <div class="m-nav-item" onclick="goto('profile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>Profile</span>
+  </div>
+</nav>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <div class="resp-header">
+      <div>
+        <div class="page-title">Good evening, Sairam 👋</div>
+        <div style="color:var(--sec);font-size:14px">Ready to commit to something today?</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:7px 14px">
+        <span>🔥</span><span style="font-size:13px;font-weight:600">Day 5</span>
+      </div>
+    </div>
+
+    <!-- Balance card -->
+    <div class="card card-blue" style="margin-bottom:20px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+        <div>
+          <div style="font-size:12px;color:var(--sec);margin-bottom:4px">Wallet Balance</div>
+          <div style="font-size:32px;font-weight:700">₹485</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:var(--sec);margin-bottom:4px">Reward Points</div>
+          <div style="font-size:32px;font-weight:700;color:var(--blue)">1,240</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--sec);margin-bottom:6px">
+        <span>🥉 Bronze</span><span>760 pts to Silver</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" style="width:62%"></div></div>
+    </div>
+
+    <!-- CTA -->
+    <button class="btn-primary" style="margin-bottom:20px;padding:16px;font-size:16px;border-radius:var(--radius)" onclick="goto('create')">+ Start a New Commitment</button>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val">24</div><div class="stat-lbl">Completed</div></div>
+      <div class="stat-card"><div class="stat-val">79%</div><div class="stat-lbl">Success Rate</div></div>
+      <div class="stat-card"><div class="stat-val">₹2.1k</div><div class="stat-lbl">Total Saved</div></div>
+    </div>
+
+    <div class="section-title">Recent Tasks</div>
+    <div id="task-list"></div>
+  </div>
+
+  <!-- CREATE TASK -->
+  <div id="screen-create" class="screen">
+    <div class="page-title">New Commitment</div>
+    <div class="page-sub">Set your task, stake your money, get it done.</div>
+
+    <div class="resp-grid">
+      <div>
+        <label class="label">What's your task?</label>
+        <input class="input" id="task-name" placeholder="e.g. Complete Chapter 5 notes" style="margin-bottom:20px" oninput="updateSummary()">
+
+        <label class="label">Time Limit</label>
+        <div class="chip-group" style="margin-bottom:20px" id="dur-group">
+          <div class="chip active" onclick="selectDur(this,25)">25 min</div>
+          <div class="chip" onclick="selectDur(this,45)">45 min</div>
+          <div class="chip" onclick="selectDur(this,60)">1 hour</div>
+          <div class="chip" onclick="selectDur(this,90)">1.5 hrs</div>
+        </div>
+
+        <label class="label">Stake Amount</label>
+        <div class="chip-group" style="margin-bottom:20px" id="stake-group">
+          <div class="chip" onclick="selectStake(this,20)">₹20</div>
+          <div class="chip" onclick="selectStake(this,50)">₹50</div>
+          <div class="chip active" onclick="selectStake(this,100)">₹100</div>
+          <div class="chip" onclick="selectStake(this,200)">₹200</div>
+          <div class="chip" onclick="selectStake(this,500)">₹500</div>
+        </div>
+
+        <label class="label">Verification Method</label>
+        <div class="method-group" style="margin-bottom:24px">
+          <div class="method-card active" onclick="selectMethod(this,'webcam')">
+            <div class="icon">📷</div><div class="name">Webcam</div>
+          </div>
+          <div class="method-card" onclick="selectMethod(this,'screen')">
+            <div class="icon">🖥️</div><div class="name">Screen</div>
+          </div>
+          <div class="method-card" onclick="selectMethod(this,'partner')">
+            <div class="icon">🤝</div><div class="name">Partner</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="label">Summary</label>
+        <div class="card card-blue" id="summary-card" style="margin-bottom:20px">
+          <div class="summary-row"><span class="summary-key">Task</span><span id="s-task" style="color:var(--blue);font-weight:600;max-width:180px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</span></div>
+          <div class="summary-row"><span class="summary-key">Duration</span><span id="s-dur">25 min</span></div>
+          <div class="summary-row"><span class="summary-key">Stake</span><span id="s-stake" style="color:var(--amber);font-weight:700">₹100</span></div>
+          <div class="summary-row"><span class="summary-key">On success</span><span id="s-reward" style="color:var(--green)">₹100 + 100 pts</span></div>
+          <div class="summary-row"><span class="summary-key">On failure</span><span id="s-fail" style="color:var(--red)">₹15 deducted</span></div>
+        </div>
+
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;margin-bottom:20px;font-size:13px;color:var(--sec);line-height:1.6">
+          💡 Your stake is held securely. On task completion, the full amount is refunded instantly. Only a 15% service fee applies if you fail.
+        </div>
+
+        <button class="btn-primary" id="stake-btn" style="padding:16px;font-size:16px;border-radius:var(--radius)" onclick="startPayment()" disabled>Stake ₹100 & Start</button>
+        <div style="text-align:center;font-size:12px;color:var(--sec);margin-top:10px">🔒 Powered by Razorpay · 100% Secure</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SESSION -->
+  <div id="screen-session" class="screen">
+    <div class="session-header">
+      <div>
+        <div style="font-size:12px;color:var(--sec);margin-bottom:3px">Active Session</div>
+        <div style="font-size:17px;font-weight:600;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="sess-name">—</div>
+      </div>
+      <div class="monitoring-badge">
+        <div class="pulse-dot" id="mon-dot"></div>
+        <span>AI Monitoring On</span>
+      </div>
+    </div>
+
+    <div class="timer-wrap">
+      <div class="timer-ring">
+        <svg width="220" height="220" viewBox="0 0 220 220">
+          <circle cx="110" cy="110" r="90" fill="none" stroke="#182A44" stroke-width="10"/>
+          <circle id="timer-circle" cx="110" cy="110" r="90" fill="none" stroke="#4A90E2" stroke-width="10" stroke-linecap="round"
+            stroke-dasharray="565.5" stroke-dashoffset="565.5"/>
+        </svg>
+        <div class="timer-center">
+          <div class="timer-digits" id="timer-display">25:00</div>
+          <div class="timer-label">remaining</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stake-display">
+      <div class="amount" id="sess-stake">₹100</div>
+      <div class="label">at stake</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:20px">
+      <div class="cam-box" id="cam-box">😊<div class="cam-dot" id="cam-dot"></div></div>
+      <div style="font-size:12px;color:var(--sec)">Webcam monitoring active</div>
+    </div>
+
+    <div class="warn-box" id="warn-box" style="display:none">
+      <div style="color:var(--amber);font-size:14px;font-weight:600;margin-bottom:4px">⚠️ Are you still there?</div>
+      <div style="color:var(--sec);font-size:13px">Session pauses if no face detected for 60s</div>
+    </div>
+
+    <div id="normal-btns" class="btn-row" style="margin-top:8px">
+      <button class="btn-outline" onclick="showAbandon()">Abandon</button>
+      <button class="btn-success" id="complete-btn" onclick="completeTask()" disabled>Complete Task (keep going...)</button>
+    </div>
+    <div id="confirm-btns" style="display:none">
+      <div class="action-hint">⚠️ You'll lose 15% of your stake if you quit now.</div>
+      <div class="btn-row-2">
+        <button class="btn-outline" style="color:var(--text)" onclick="hideAbandon()">Keep Going 💪</button>
+        <button class="btn-danger" onclick="failTask()">Confirm Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div id="screen-success" class="screen">
+    <div class="result-wrap">
+      <div class="result-icon">🎉</div>
+      <div class="result-title">Task Complete!</div>
+      <div class="result-sub">You stayed focused and earned your refund.<br>Keep the streak going! 🔥</div>
+      <div class="result-cards" id="success-cards"></div>
+      <button class="btn-primary" style="max-width:300px;padding:16px;font-size:16px;border-radius:var(--radius)" onclick="goto('home')">Back to Home</button>
+    </div>
+  </div>
+
+  <!-- FAIL -->
+  <div id="screen-fail" class="screen">
+    <div class="result-wrap">
+      <div class="result-icon">😔</div>
+      <div class="result-title" style="color:var(--text)">Task Abandoned</div>
+      <div class="result-sub">A small commission was deducted.<br>The remainder is back in your wallet.</div>
+      <div class="result-cards" id="fail-cards"></div>
+      <div style="display:flex;gap:12px;max-width:320px;width:100%">
+        <button class="btn-outline" style="flex:1;padding:14px" onclick="goto('create')">Try Again</button>
+        <button class="btn-primary" style="flex:1;padding:14px;border-radius:var(--radius-sm)" onclick="goto('home')">Home</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WALLET -->
+  <div id="screen-wallet" class="screen">
+    <div class="page-title">Wallet & Rewards</div>
+    <div class="page-sub">Track your balance, transactions and tier progress.</div>
+
+    <div class="card card-blue" style="margin-bottom:24px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+        <div>
+          <div style="font-size:12px;color:var(--sec);margin-bottom:4px">Available Balance</div>
+          <div style="font-size:36px;font-weight:700">₹485</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:var(--sec);margin-bottom:4px">Reward Points</div>
+          <div style="font-size:36px;font-weight:700;color:var(--blue)">1,240</div>
+        </div>
+      </div>
+      <button class="btn-outline" style="width:auto;padding:10px 22px;font-size:13px">Withdraw to UPI →</button>
+    </div>
+
+    <div class="section-title">Reward Tiers</div>
+    <div class="tier-grid" style="margin-bottom:28px">
+      <div class="tier-card current" style="border-color:#CD7F32;background:#CD7F3212">
+        <div style="font-size:24px;margin-bottom:6px">🥉</div>
+        <div style="font-size:13px;font-weight:700;color:#CD7F32">Bronze</div>
+        <div style="font-size:11px;color:var(--sec);margin-top:2px">0–500 pts</div>
+        <div style="font-size:11px;color:var(--green);font-weight:600;margin-top:6px">Current</div>
+      </div>
+      <div class="tier-card">
+        <div style="font-size:24px;margin-bottom:6px">🥈</div>
+        <div style="font-size:13px;font-weight:700;color:#C0C0C0">Silver</div>
+        <div style="font-size:11px;color:var(--sec);margin-top:2px">500–2000 pts</div>
+      </div>
+      <div class="tier-card">
+        <div style="font-size:24px;margin-bottom:6px">🥇</div>
+        <div style="font-size:13px;font-weight:700;color:var(--gold)">Gold</div>
+        <div style="font-size:11px;color:var(--sec);margin-top:2px">2000+ pts</div>
+      </div>
+    </div>
+
+    <div class="section-title">Transaction History</div>
+    <div>
+      <div class="tx-row">
+        <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">Task completed: Chapter 5 notes</div><div style="font-size:12px;color:var(--sec)">2 hours ago</div></div>
+        <div style="color:var(--green);font-weight:700;font-size:15px">+₹100</div>
+      </div>
+      <div class="tx-row">
+        <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">Staked: Solve DSA problems</div><div style="font-size:12px;color:var(--sec)">Yesterday</div></div>
+        <div style="color:var(--red);font-weight:700;font-size:15px">-₹50</div>
+      </div>
+      <div class="tx-row">
+        <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">Task completed: Read research paper</div><div style="font-size:12px;color:var(--sec)">2 days ago</div></div>
+        <div style="color:var(--green);font-weight:700;font-size:15px">+₹200</div>
+      </div>
+      <div class="tx-row">
+        <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">Commission deducted (15%)</div><div style="font-size:12px;color:var(--sec)">3 days ago</div></div>
+        <div style="color:var(--amber);font-weight:700;font-size:15px">-₹7.50</div>
+      </div>
+      <div class="tx-row">
+        <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">Staked: Revise ML notes</div><div style="font-size:12px;color:var(--sec)">4 days ago</div></div>
+        <div style="color:var(--red);font-weight:700;font-size:15px">-₹100</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div id="screen-profile" class="screen">
+    <div class="page-title">Profile</div>
+    <div class="page-sub">Manage your account and preferences.</div>
+
+    <div class="resp-profile">
+      <div>
+        <div class="card" style="text-align:center;margin-bottom:16px;padding:28px 20px">
+          <div style="width:72px;height:72px;border-radius:50%;background:var(--blue-dim);border:2px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:var(--blue);margin:0 auto 14px">S</div>
+          <div style="font-size:18px;font-weight:700;margin-bottom:4px">Sairam</div>
+          <div style="font-size:13px;color:var(--sec);margin-bottom:12px">+91 98765 43210</div>
+          <div class="badge badge-blue">🥉 Bronze Tier</div>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+            <span style="color:var(--sec);font-size:13px">Tasks done</span><span style="font-size:13px;font-weight:600">24</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+            <span style="color:var(--sec);font-size:13px">Success rate</span><span style="font-size:13px;font-weight:600;color:var(--green)">79%</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+            <span style="color:var(--sec);font-size:13px">Current streak</span><span style="font-size:13px;font-weight:600">🔥 Day 5</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0">
+            <span style="color:var(--sec);font-size:13px">Member since</span><span style="font-size:13px;font-weight:600">Mar 2026</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Edit Profile</div>
+        <label class="label">Full Name</label>
+        <input class="input" value="Sairam" style="margin-bottom:16px">
+        <label class="label">College</label>
+        <input class="input" placeholder="Your college name" style="margin-bottom:16px">
+        <label class="label">UPI ID</label>
+        <input class="input" placeholder="name@upi" style="margin-bottom:24px">
+        <button class="btn-primary" style="padding:13px;border-radius:var(--radius-sm)">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal-bg" id="pay-modal">
+  <div class="modal">
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="font-size:36px;margin-bottom:10px">🔐</div>
+      <div style="font-size:18px;font-weight:700;margin-bottom:6px">Confirm Payment</div>
+      <div style="font-size:13px;color:var(--sec)">You're about to stake <span id="modal-amount" style="color:var(--amber);font-weight:700">₹100</span> for</div>
+      <div style="font-size:14px;font-weight:600;margin-top:4px" id="modal-task">—</div>
+    </div>
+    <div style="background:var(--card);border-radius:10px;padding:14px;margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px"><span style="color:var(--sec)">Stake amount</span><span id="modal-s1">₹100</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px"><span style="color:var(--sec)">Refund on success</span><span style="color:var(--green)" id="modal-s2">₹100</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--sec)">Fee on failure</span><span style="color:var(--red)" id="modal-s3">₹15</span></div>
+    </div>
+    <div id="pay-processing" style="display:none;text-align:center;padding:16px">
+      <div style="width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 12px"></div>
+      <div style="font-size:14px;color:var(--sec)">Processing via Razorpay...</div>
+    </div>
+    <div id="pay-btns">
+      <button class="btn-primary" style="padding:14px;border-radius:var(--radius-sm);margin-bottom:10px" onclick="confirmPayment()">Pay & Start Session</button>
+      <button class="btn-outline" style="width:100%;padding:12px;border-radius:var(--radius-sm)" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// State
+const state = {
+  screen: 'home',
+  taskName: '',
+  duration: 25,
+  stake: 100,
+  method: 'webcam',
+  timerSec: 0,
+  timerTotal: 0,
+  faceOk: true,
+  absenceSec: 0,
+  showWarn: false,
+  abandonConfirm: false,
+  tasks: [
+    {name:'Complete Chapter 5 notes', status:'completed', stake:100, dur:25},
+    {name:'Solve 20 DSA problems', status:'failed', stake:50, dur:45},
+    {name:'Read research paper', status:'completed', stake:200, dur:60},
+    {name:'Revise ML notes', status:'active', stake:100, dur:25},
+  ]
+};
+let timerInterval = null, faceInterval = null;
+
+// Navigation
+function goto(screen) {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (faceInterval) { clearInterval(faceInterval); faceInterval = null; }
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item, .m-nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+  document.querySelectorAll('.nav-item, .m-nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes("'" + screen + "'")) n.classList.add('active');
+  });
+  state.screen = screen;
+  if (screen === 'home') renderTasks();
+}
+
+// Task list
+function renderTasks() {
+  const el = document.getElementById('task-list');
+  if (!el) return;
+  const cfg = {
+    completed: ['badge-green', '✓ Completed'],
+    failed: ['badge-red', '✗ Failed'],
+    active: ['badge-amber', '⏳ Active'],
+    abandoned: ['badge-red', '✗ Abandoned'],
+  };
+  el.innerHTML = state.tasks.map(t => {
+    const [cls, lbl] = cfg[t.status] || ['badge-blue', t.status];
+    return `<div class="task-row">
+      <div>
+        <div class="task-name">${t.name}</div>
+        <div class="task-meta">₹${t.stake} · ${t.dur} min</div>
+      </div>
+      <span class="badge ${cls}">${lbl}</span>
+    </div>`;
+  }).join('');
+}
+
+// Create task controls
+function selectDur(el, val) {
+  document.querySelectorAll('#dur-group .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  state.duration = val;
+  updateSummary();
+}
+function selectStake(el, val) {
+  document.querySelectorAll('#stake-group .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  state.stake = val;
+  updateSummary();
+}
+function selectMethod(el, val) {
+  document.querySelectorAll('.method-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  state.method = val;
+}
+function updateSummary() {
+  const name = document.getElementById('task-name')?.value?.trim() || '';
+  state.taskName = name;
+  const dur = state.duration, stake = state.stake;
+  const pts = stake >= 500 ? stake + 100 : stake;
+  const comm = Math.round(stake * 0.15);
+  document.getElementById('s-task').textContent = name || '—';
+  document.getElementById('s-dur').textContent = dur >= 60 ? (dur/60)+'h' : dur+' min';
+  document.getElementById('s-stake').textContent = '₹' + stake;
+  document.getElementById('s-reward').textContent = '₹' + stake + ' + ' + pts + ' pts';
+  document.getElementById('s-fail').textContent = '₹' + comm + ' deducted';
+  const btn = document.getElementById('stake-btn');
+  btn.textContent = 'Stake ₹' + stake + ' & Start';
+  btn.disabled = !name;
+}
+
+// Payment
+function startPayment() {
+  if (!state.taskName) return;
+  const comm = Math.round(state.stake * 0.15);
+  document.getElementById('modal-amount').textContent = '₹' + state.stake;
+  document.getElementById('modal-task').textContent = state.taskName;
+  document.getElementById('modal-s1').textContent = '₹' + state.stake;
+  document.getElementById('modal-s2').textContent = '₹' + state.stake;
+  document.getElementById('modal-s3').textContent = '₹' + comm;
+  document.getElementById('pay-modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('pay-modal').classList.remove('open');
+  document.getElementById('pay-processing').style.display = 'none';
+  document.getElementById('pay-btns').style.display = 'block';
+}
+function confirmPayment() {
+  document.getElementById('pay-btns').style.display = 'none';
+  document.getElementById('pay-processing').style.display = 'block';
+  setTimeout(() => {
+    closeModal();
+    startSession();
+  }, 2200);
+}
+
+// Session
+function startSession() {
+  state.timerTotal = state.duration * 60;
+  state.timerSec = state.duration * 60;
+  state.faceOk = true;
+  state.absenceSec = 0;
+  state.showWarn = false;
+  state.abandonConfirm = false;
+  document.getElementById('sess-name').textContent = state.taskName;
+  document.getElementById('sess-stake').textContent = '₹' + state.stake;
+  goto('session');
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    if (state.timerSec > 0) { state.timerSec--; updateTimerUI(); }
+    else clearInterval(timerInterval);
+  }, 1000);
+  // Simulate face detection
+  faceInterval = setInterval(() => {
+    if (Math.random() < 0.12) {
+      state.faceOk = false;
+      state.absenceSec += 3;
+      state.showWarn = state.absenceSec >= 30;
+      updateFaceUI();
+      setTimeout(() => {
+        state.faceOk = true;
+        state.absenceSec = 0;
+        state.showWarn = false;
+        updateFaceUI();
+      }, 4500);
+    }
+  }, 9000);
+}
+
+function updateTimerUI() {
+  const m = Math.floor(state.timerSec / 60);
+  const s = state.timerSec % 60;
+  document.getElementById('timer-display').textContent =
+    String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  const circ = 2 * Math.PI * 90;
+  const progress = (state.timerTotal - state.timerSec) / state.timerTotal;
+  const offset = circ * (1 - progress);
+  document.getElementById('timer-circle').style.strokeDashoffset = offset;
+  const canComplete = state.timerSec === 0 || state.timerSec <= Math.floor(state.timerTotal * 0.1);
+  const btn = document.getElementById('complete-btn');
+  btn.disabled = !canComplete;
+  btn.textContent = canComplete ? '✓ Complete Task' : 'Complete Task (keep going...)';
+  btn.style.background = canComplete ? '#0A3A1A' : 'var(--dim)';
+  btn.style.color = canComplete ? 'var(--green)' : 'var(--sec)';
+  btn.style.borderColor = canComplete ? '#3DD68C40' : 'transparent';
+}
+
+function updateFaceUI() {
+  const box = document.getElementById('cam-box');
+  const dot = document.getElementById('cam-dot');
+  const warn = document.getElementById('warn-box');
+  box.classList.toggle('warn', !state.faceOk);
+  dot.classList.toggle('warn', !state.faceOk);
+  warn.style.display = state.showWarn ? 'block' : 'none';
+}
+
+function showAbandon() {
+  document.getElementById('normal-btns').style.display = 'none';
+  document.getElementById('confirm-btns').style.display = 'block';
+}
+function hideAbandon() {
+  document.getElementById('normal-btns').style.display = 'grid';
+  document.getElementById('confirm-btns').style.display = 'none';
+}
+
+function completeTask() {
+  if (timerInterval) clearInterval(timerInterval);
+  if (faceInterval) clearInterval(faceInterval);
+  const pts = state.stake >= 500 ? state.stake + 100 : state.stake;
+  state.tasks.unshift({name: state.taskName, status:'completed', stake: state.stake, dur: state.duration});
+  document.getElementById('success-cards').innerHTML = `
+    <div class="task-row" style="margin-bottom:10px"><span style="color:var(--sec)">Refund credited</span><span style="color:var(--green);font-weight:700;font-size:16px">+₹${state.stake}</span></div>
+    <div class="task-row" style="margin-bottom:10px"><span style="color:var(--sec)">Points earned</span><span style="color:var(--blue);font-weight:700;font-size:16px">+${pts} pts</span></div>
+    <div class="task-row"><span style="color:var(--sec)">Current streak</span><span style="font-weight:700;font-size:16px">🔥 Day 5</span></div>
+  `;
+  goto('success');
+}
+
+function failTask() {
+  if (timerInterval) clearInterval(timerInterval);
+  if (faceInterval) clearInterval(faceInterval);
+  const comm = Math.round(state.stake * 0.15);
+  const refund = state.stake - comm;
+  state.tasks.unshift({name: state.taskName, status:'failed', stake: state.stake, dur: state.duration});
+  document.getElementById('fail-cards').innerHTML = `
+    <div class="task-row" style="margin-bottom:10px"><span style="color:var(--sec)">Commission (15%)</span><span style="color:var(--red);font-weight:700;font-size:16px">-₹${comm}</span></div>
+    <div class="task-row"><span style="color:var(--sec)">Wallet credited</span><span style="color:var(--amber);font-weight:700;font-size:16px">+₹${refund}</span></div>
+  `;
+  goto('fail');
+}
+
+// Init
+renderTasks();
+</script>
+</body>
+</html>
